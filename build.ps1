@@ -25,7 +25,7 @@ if(!(Test-Path -LiteralPath $key)){
  Assert-AtlasStep
 }
 $base=Join-Path $build 'base.apk'
-$target=Join-Path $outFull 'LandsBetween-2.0.apk'
+$target=Join-Path $outFull 'LandsBetween-3.0.apk'
 & "$Tools\aapt2.exe" compile --dir "$PSScriptRoot\res" -o "$build\res.zip"
 Assert-AtlasStep
 & "$Tools\aapt2.exe" link -o $base -I $android --manifest "$PSScriptRoot\AndroidManifest.xml" "$build\res.zip"

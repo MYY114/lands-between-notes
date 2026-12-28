@@ -1,6 +1,33 @@
-# 交界地手记 2.0
+# 交界地手记
+
+《艾尔登法环》与《黄金树幽影》的简体中文离线图鉴，适用于 Android 8.0 及以上版本。包含 2,680 件物品、地图、装备属性、制作配方、魔法师塔与任务攻略。
+
+**[下载 3.0 APK](https://github.com/MYY114/lands-between-notes/releases/download/v3.0.0/LandsBetween-3.0.apk)**　·　[全部版本与校验值](https://github.com/MYY114/lands-between-notes/releases)　·　[地图操作预览](https://github.com/MYY114/lands-between-notes/releases/download/v3.0.0/Map-3.0.png)
+
+已经安装同签名旧版本时，直接打开新版 APK 进行更新。请保留原应用，卸载会清除本地进度。
+
+## 3.0 地图操作
+
+- 在底部选择「地图」，从右上角切换本体、幽影之地、地下或灰城。拖动平移，双指缩放，双击空白处放大。
+- 缩小时保留全部符合筛选条件的点位。密集处使用彩色小点，较空的位置显示分类图标和完整名称。虚线表示参考位置。
+- 点图标、数字、文字或小点都能查看该位置。数字只统计同一坐标的不同词条，同物品的多条获取路线在卡片中分开列出。
+- 先查看物品简介，再点「查看详情」进入图鉴。手指附近的其他坐标另列在下方。列表中的定位按钮可以在地图中单独查看该物品。
+- 可从「筛选点位」选择类别、仅看未收集或收藏。右侧列表按距离排序，能查到密集区里重叠的内容。
+
+| 版本 | 更新内容 | 安装包 |
+| --- | --- | --- |
+| [3.0](https://github.com/MYY114/lands-between-notes/tree/v3.0.0) | 全部点位、同址卡片、触屏修复 | [下载](https://github.com/MYY114/lands-between-notes/releases/download/v3.0.0/LandsBetween-3.0.apk) |
+| [2.0](https://github.com/MYY114/lands-between-notes/tree/v2.0.0) | 互动地图、深色装备面板、强化路线与解谜 | [下载](https://github.com/MYY114/lands-between-notes/releases/download/v2.0.0/LandsBetween-2.0.apk) |
+| [1.0](https://github.com/MYY114/lands-between-notes/tree/v1.0.0) | 离线图鉴、模糊搜索与本地收藏 | [下载](https://github.com/MYY114/lands-between-notes/releases/download/v1.0.0/LandsBetween-1.0.apk) |
+
+本仓库为非官方玩家项目。游戏名称和美术素材归各自权利人所有，相关来源见文末。
+
 
 这是一个用于个人查阅的中文安卓百科，包含本体和《黄金树幽影》。打开 assets/index.html 可在桌面浏览器中预览。手机用户安装随附 APK 即可，无需运行开发工具。
+
+## 地图更新
+
+缩小后保留全部点位，密集处显示为彩色小点。点击数字、图标、名称或小点可查看物品简介，角标数字只计算该坐标的不同词条。附近坐标的条目另列。
 
 ## 内容与边界
 
@@ -44,7 +71,7 @@ node catalog.cjs check
 
 可以通过 -Jdk、-Platform、-Tools、-Keys 和 -Out 指定路径。成品默认写在 dist。编译脚本自动完成资源打包、DEX 转换、对齐、签名和验签。当前最低安装版本为 Android 8.0，建议使用已更新的 Android System WebView。
 
-**保留更新签名。** 为保护签名密钥，本源码包不包含私钥。本次安装包对应的签名目录留在原工作区的 work/signing 下。原电脑上可将 -Keys 参数指向该目录。覆盖安装需要同一个签名和包名，并在 AndroidManifest.xml 中递增 versionCode。若使用不同签名，建议另设测试包名并同步修改 Java 包路径，避免清空原应用的收藏。
+**保留更新签名。** 为保护签名密钥，本源码包不包含私钥。自行编译时请使用自己的签名密钥。覆盖安装需要同一个签名和包名，并在 AndroidManifest.xml 中递增 versionCode。若使用不同签名，建议另设测试包名并同步修改 Java 包路径，避免清空原应用的收藏。
 
 ## 归属与复核
 
@@ -53,8 +80,9 @@ node catalog.cjs check
 - [Unpacked Msg](https://github.com/HigorFr/Elden-Ring-Unpacked-msg)、[ERDB](https://github.com/EldenRingDatabase/erdb)、[Paramdex](https://github.com/soulsmods/Paramdex) 用于核对中英文、基础属性和配方。部分参数与版本相关。
 - [SoulsRandomizers](https://github.com/thefifthmatt/SoulsRandomizers) 用于核对拾取、敌人、商店和地标的事实数据。[ER Guide](https://github.com/aether-auto/er-guide) 提供地图与点位的上游资料。
 - [Elden Ring Weapon Calculator](https://github.com/ThomasJClark/elden-ring-weapon-calculator) 用于核对武器数据。[Eldenpedia 赐福](https://eldenring.wiki.gg/wiki/Sites_of_Grace) 提供赐福场景参考和实景图，[制作笔记](https://eldenring.wiki.gg/wiki/Cookbooks)用于交叉核对配方。
-- [Fextralife](https://eldenring.wiki.fextralife.com/) 提供塔楼实景及部分装备、获取位置参考。部分路线另参考 [决斗盾](https://kotaku.com/elden-ring-shadow-erdtree-dueling-shield-guide-1851558768)、[巨人山顶东部地图](https://eldenring.wiki.gg/wiki/Map_Mountaintops_of_the_Giants%2C_East)、[狙击弓护符](https://eldenring.wiki.gg/wiki/Sharpshot_Talisman) 和 [黑刀](https://eldenring.wiki.gg/wiki/Black_Knife)。战技画面来自用户的黑刀参考图，保存在 assets/combat/black.jpg。
-- 物品名、游戏图标与地图美术等归 FromSoftware、Bandai Namco 等相应权利人所有。地图由 Fextralife 社区整理。第三方代码许可不等同于游戏美术的再分发许可，发布前需要核实授权。
+- [Fextralife](https://eldenring.wiki.fextralife.com/) 提供塔楼实景及部分装备、获取位置参考。部分路线另参考 [决斗盾](https://kotaku.com/elden-ring-shadow-erdtree-dueling-shield-guide-1851558768)、[巨人山顶东部地图](https://eldenring.wiki.gg/wiki/Map_Mountaintops_of_the_Giants%2C_East)、[狙击弓护符](https://eldenring.wiki.gg/wiki/Sharpshot_Talisman) 和 [黑刀](https://eldenring.wiki.gg/wiki/Black_Knife)。战技画面来自黑刀参考图，保存在 assets/combat/black.jpg。
+- 物品名、游戏图标与地图美术等归 FromSoftware、Bandai Namco 等相应权利人所有。地图由 Fextralife 社区整理。第三方代码许可不等同于游戏美术的再分发许可，使用第三方素材时请自行核实授权。
 - 标题字为 Noto Serif SC，界面图标使用 Lucide。随附许可在 assets/licenses 中。封面 assets/hero.png 通过内置 imagegen 生成，完整提示词在 cover-prompt.txt。
 - 已验证 APK v2 和 v3 签名、对齐与离线资源完整性。浏览器手机尺寸模拟验证了检索、详情、地图操作、收藏、进度保留和返回。尚未在真实安卓手机上试装。
+
 

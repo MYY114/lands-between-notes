@@ -1,5 +1,5 @@
 'use strict'
-const worlds={overworld:[101.8,188.8,20],dlc:[112,145,14],underground:[130,180,15],ashen:[115,106,27]}
+const worlds={overworld:[101.8,188.8,26],dlc:[112,145,24],underground:[130,180,15],ashen:[115,106,27]}
 const mapIcons={weapon:'sword',armor:'crown',shield:'shield',talisman:'star',ash:'swords',key:'gem',sorcery:'sparkles',incantation:'flame',tool:'boxes',ammo:'arrow-up',info:'scroll-text',craft:'feather',material:'gem',tear:'sparkles',spirit:'users-round',cookbook:'book-open',mine:'map-pin',...glyphs}
 const families=[['地点','#987133','grace','dungeon','tower'],['贵重物品','#8d4f89','key','tear','cookbook','info'],['装备','#316653','weapon','shield','armor','talisman','ash'],['法术与骨灰','#476b9a','sorcery','incantation','spirit'],['道具','#316986','tool','ammo'],['人物','#956345','quest'],['敌人','#993f35','boss'],['材料','#85633c','material','craft'],['个人标记','#266969','mine']]
 const cf=k=>families.find(a=>a.includes(k))||families[0],kName=k=>k=='mine'?'我的标记':labels[k]
@@ -11,7 +11,7 @@ const mkey=x=>x.k+'|'+mSub(x)
 const catkeys=Object.fromEntries(categories.map(k=>[k,k=='mine'?['mine|我的标记']:[...new Set(all.filter(x=>x.k==k).map(mkey))]]))
 const everyKey=Object.values(catkeys).flat()
 const mapEntries=[],byRecord={}
-const pinHash=p=>p[0]+':'+p[1].toFixed(3)+':'+p[2].toFixed(3)
+const pinHash=p=>p[0]+':'+p[1]+':'+p[2]
 function addEntry(x,p,ri,ai){
  if(!p)return
  let data=byRecord[x.id]??=[],key=pinHash(p)
@@ -40,6 +40,7 @@ function focusMap(p,id){
  highlight=id;page.focusPoint=p
 }
 function atlas(){
+ if(page.pinReturn){let st=page.pinReturn;layer=st.layer;camera=st.camera.slice();highlight=st.highlight;filters=st.filters}
  return '<div class="atlas"><div id="world" role="region" aria-label="可拖动缩放的交界地地图"><div id="land"></div><div id="pins"></div></div><div class="atlasTop">'+
  btn('m-search',icon('search',18)+'<span>搜索物品或地点</span>','findMap')+btn('m-layers',titleLayer(layer)+icon('chevron-right',15),'layers')+'</div>'+
  '<div class="zoomGroup">'+btn('m-plus',icon('plus'),'','放大')+btn('m-minus',icon('minus'),'','缩小')+btn('m-center',icon('locate-fixed',19),'','回到初始区域')+btn('m-list',icon('list',20),'','点位列表')+'</div>'+
@@ -52,6 +53,11 @@ function scaleMap(r,x,y){
 }
 function attachMap(){
  let el=$('world'),tileEl=$('land'),pinEl=$('pins'),down={},moved=false,lastTap=0,raf,local=[]
+ const canvas=document.createElement('canvas'),iconLayer=document.createElement('div')
+ iconLayer.id='pinIcons';pinEl.append(canvas,iconLayer)
+ const ctx=canvas.getContext('2d')
+ let locations=[]
+
  function resize(){el.parentElement.style.height=(window.innerHeight-tabs.offsetHeight)+'px'}
  resize()
  function refresh(){
@@ -65,6 +71,16 @@ function attachMap(){
  el.parentElement.querySelector('.mapActions').innerHTML=page.adding?btn('m-cancel','取消','parch')+btn('m-confirm',icon('map-pin',18)+'确认位置','parch'):btn('m-filter',icon('list-filter',18)+'筛选点位','parch')+btn('m-add',icon('plus',19)+'添加点位','parch')
  const priority=a=>a.mi!=null?-10:a.x.k=='grace'?-9:a.x.k=='boss'?-8:a.x.k=='dungeon'?-7:0
  local.sort((a,b)=>priority(a)-priority(b))
+ const table=new Map()
+ for(const e of local){
+   const key=pinHash(e.p)
+   if(!table.has(key))table.set(key,{key,g:[]})
+   table.get(key).g.push(e)
+ }
+ locations=Array.from(table.values())
+ for(const c of locations)c.count=new Set(c.g.map(e=>e.x.id)).size
+ locations.sort((a,b)=>Number(b.g[0].mi!=null)-Number(a.g[0].mi!=null)||Number(b.count>1)-Number(a.count>1)||priority(a.g[0])-priority(b.g[0]))
+
  paint()
  }
  function paint(){
@@ -83,65 +99,210 @@ function attachMap(){
  a.style.cssText='transform:translate('+x+'px,'+y+'px);width:'+(bw+.7)+'px;height:'+(bw+.7)+'px'
  }
  for(let n of [...tileEl.children])if(!vis.has(n.id))n.remove()
- let groups=[],grid={},r=s<7?54:s<15?45:s<30?38:34
- const rank=e=>e.mi!=null?100:e.x.k=='grace'?95:e.x.k=='boss'?90:e.x.k=='dungeon'?82:e.x.k=='material'?62:e.p[3]?55:20
- for(let e of local){
- let x=tx+e.p[1]*s,y=ty+e.p[2]*s
- if(x< -18||x>w+18||y< -40||y>h+18)continue
- let a=Math.floor(x/r),b=Math.floor(y/r),cell
- for(let i=a-1;i<=a+1&&!cell;i++)for(let j=b-1;j<=b+1&&!cell;j++)cell=grid[i+','+j]?.find(c=>(x-c.x)**2+(y-c.y)**2<r*r)
- if(cell){cell.g.push(e);}
- else{cell={x,y,g:[e],top:e};(grid[a+','+b]??=[]).push(cell);groups.push(cell)}
+ // All entries are drawn. Only identical world coordinates share a location.
+ // A dot represents one record/route, even at minimum zoom. Larger icons and
+ // labels are a second layer, laid out without merging the underlying points.
+ const dpr=Math.min(2,window.devicePixelRatio||1)
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
  }
- groups.sort((a,b)=>rank(b.top)-rank(a.top))
- let taken=[],html=''
- groups.forEach((c,i)=>{
- let e=c.top,n=e.x.n,g=c.g.length,x=Math.round(tx+e.p[1]*s),y=Math.round(ty+e.p[2]*s)
- let label=(n.length>11?n.slice(0,10)+'…':n),half=label.length*5.5+6
- let show=filters.names&&(s>=12||g==1||highlight)&&!taken.some(t=>Math.abs(t[0]-x)<t[2]+half&&Math.abs(t[1]-y)<43)&&x>half-8&&x<w-half+8
- if(show)taken.push([x,y,half])
- html+='<button class="spot '+(e.p[3]?'':'refPin')+(done.includes(e.x.id)?' visited':'')+'" style="left:'+x+'px;top:'+y+'px;z-index:'+(show?2:1)+'" data-pin="'+i+'" aria-label="'+escapeHTML(n)+'">'+typeChip(e.x.k,15)+(g>1?'<b>'+g+'</b>':'')+(show?'<span>'+txt(label)+'</span>':'')+'</button>'
- })
- selectGroup=groups;pinEl.innerHTML=html
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h)
+ ctx.font='600 11px system-ui'
+ const visible=[],blocks=[],labels=[],html=[]
+ const dotR=Math.min(4.1,Math.max(1.35,Math.sqrt(s)*.81))
+ const sparse=locations.length<65||!!highlight
+ const big=sparse||s>=13,diam=big?23:s>=7?17:12
+ const occupied=(x,y,r)=>blocks.some(z=>(z.x-x)**2+(z.y-y)**2<(z.r+r)**2)
+ for(const c of locations){
+   const e=c.g[0],x=tx+e.p[1]*s,y=ty+e.p[2]*s
+   if(x< -24||x>w+24||y< -30||y>h+24)continue
+   c.x=x;c.y=y;c.i=visible.length;c.dots=[];c.icon=false;c.label=null
+   visible.push(c)
+   const k=e.x.k,r=diam*.5,feature=e.mi!=null||sparse||s>=11||s>=6&&['tower','grace','boss','dungeon'].includes(k)
+   if(feature&&!occupied(x,y,r+6)){
+      c.icon=true
+      blocks.push({x,y,r:r+(c.count>1?7:2)})
+   }
+ }
+ // In a crowded view make a compact spray around an exact shared anchor.
+ // Never move or round the map coordinates used for navigation.
+ let painted=0
+ for(const c of visible){
+   const r=dotR*(c.g.length>3?.76:1)
+   for(let j=0;j<c.g.length;j++){
+     const e=c.g[j],a=j*2.3999632,rr=j?Math.sqrt(j)*r*1.78:0
+     const x=c.x+Math.cos(a)*rr,y=c.y+Math.sin(a)*rr
+     c.dots.push({x,y,e});painted++
+     const marked=done.includes(e.x.id)
+     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
+     ctx.globalAlpha=marked?.53:1
+     ctx.fillStyle=cf(e.x.k)[1];ctx.fill()
+     ctx.strokeStyle=e.p[3]?'#fff2c9':'#eee3ccb3';ctx.lineWidth=r>2.2?1:.6
+     if(!e.p[3]&&r>2.2)ctx.setLineDash([2,1.5])
+     ctx.stroke();ctx.setLineDash([])
+   }
+ }
+ ctx.globalAlpha=1
+ canvas.dataset.painted=painted
+ for(const c of visible){
+   if(!c.icon)continue
+   const e=c.g[0],n=e.x.n,x=c.x,y=c.y,g=c.count
+   const half=ctx.measureText(n).width/2+7,ly=y+diam/2+9
+   let show=filters.names&&(sparse||s>=16)&&x>=half&&x<w-half&&ly<h-10&&
+     !labels.some(t=>Math.abs(t.x-x)<t.half+half+2&&Math.abs(t.y-ly)<17)&&
+     !blocks.some(t=>Math.abs(t.x-x)<t.r+half&&Math.abs(t.y-ly)<t.r+6&&t.x!==x)
+   if(show){c.label={x,y:ly,half};labels.push(c.label)}
+   html.push('<button type="button" class="spot '+(e.p[3]?'':'refPin')+(c.g.every(v=>done.includes(v.x.id))?' visited':'')+'" style="left:'+x+'px;top:'+y+'px;--dia:'+diam+'px" data-pin="'+c.i+'" aria-label="'+escapeHTML(n)+(g>1?'，同址 '+g+' 项':'')+'">'+typeChip(e.x.k,diam-9)+(g>1?'<b>'+g+'</b>':'')+(show?'<span>'+txt(n)+'</span>':'')+'</button>')
+ }
+ selectGroup=visible
+ iconLayer.innerHTML=html.join('')
  }
  function update(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})}
  function distance(){let [a,b]=Object.values(down);return b?Math.hypot(a.x-b.x,a.y-b.y):0}
- let origin,seed
+ function locate(ev){
+   const box=el.getBoundingClientRect(),x=ev.clientX-box.left,y=ev.clientY-box.top
+   // Touch adjustment may retarget a tiny dot to an adjacent button.
+   const node=ev.type==='click'&&ev.detail===0?ev.target:document.elementFromPoint(ev.clientX,ev.clientY)
+   let id=node?.closest?.('[data-pin]')?.dataset.pin
+   let key=selectGroup[id]?.key,found=[]
+   for(let c of selectGroup){
+     if(c.key!==key&&(Math.abs(c.x-x)>56||Math.abs(c.y-y)>56))continue
+     let d=Infinity,first
+     for(let m of c.dots){let u=(m.x-x)**2+(m.y-y)**2;if(u<d){d=u;first=m.e}}
+     if(key===c.key||d<=18*18)found.push({c,d:key===c.key?-1:d,first:key===c.key?c.g[0]:first})
+   }
+   if(!found.length)return null
+   found.sort((a,b)=>a.d-b.d)
+   let {c,first}=found[0]
+   let exact=[first,...c.g.filter(e=>e!==first)]
+   let adjacent=found.slice(1).flatMap(f=>f.c.g)
+   return {exact,adjacent}
+ }
+ // A compatibility click dispatched after touchend can otherwise land on the
+ // newly opened sheet or shade. Consume only the tap that opened the sheet.
+ let swallow=false
+ el.addEventListener('touchend',e=>{
+   if(swallow&&e.cancelable)e.preventDefault()
+   swallow=false
+ },{passive:false})
+ function openTap(hit,e){
+   lastTap=0
+   if(e.pointerType==='touch'){
+     swallow=true
+     const clear=()=>{
+       document.removeEventListener('click',ghost,true)
+       document.removeEventListener('pointerdown',clear,true)
+     }
+     function ghost(ev){
+       if(ev.detail&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<24){
+         ev.preventDefault();ev.stopImmediatePropagation()
+       }
+       clear()
+     }
+     document.addEventListener('pointerdown',clear,true)
+     document.addEventListener('click',ghost,true)
+     setTimeout(clear,650)
+   }
+   openLocation(hit)
+ }
+ let origin,seed,lastUp=-Infinity
  el.onpointerdown=e=>{
- if(!Object.keys(down).length){moved=false;origin=[e.clientX,e.clientY];seed=e.target.closest('[data-pin]')?.dataset.pin}else moved=true
- down[e.pointerId]={x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId)
+   if(e.button!==0)return
+   if(!Object.keys(down).length){
+     moved=false;origin=[e.clientX,e.clientY];seed=page.adding?null:locate(e)
+   }else{moved=true;seed=null}
+   down[e.pointerId]={x:e.clientX,y:e.clientY}
+   if(el.hasPointerCapture&&el.setPointerCapture)try{el.setPointerCapture(e.pointerId)}catch{}
  }
  el.onpointermove=e=>{
- let a=down[e.pointerId];if(!a)return
- let n=Object.keys(down).length,dist=distance(),dx=e.clientX-a.x,dy=e.clientY-a.y
- if(!moved&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<5)return
- moved=true;a.x=e.clientX;a.y=e.clientY
- camera[0]-=dx/camera[2]/n;camera[1]-=dy/camera[2]/n
- if(n==2&&dist>2){let [u,v]=Object.values(down);scaleMap(distance()/dist,(u.x+v.x-el.clientWidth)/2-el.getBoundingClientRect().left,(u.y+v.y-el.clientHeight)/2)}
- update()
+   let a=down[e.pointerId];if(!a)return
+   let n=Object.keys(down).length,dist=distance(),dx=e.clientX-a.x,dy=e.clientY-a.y
+   if(!moved&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])<(e.pointerType=='touch'?11:6))return
+   moved=true;a.x=e.clientX;a.y=e.clientY
+   camera[0]-=dx/camera[2]/n;camera[1]-=dy/camera[2]/n
+   if(n==2&&dist>2){let [u,v]=Object.values(down),b=el.getBoundingClientRect();scaleMap(distance()/dist,(u.x+v.x-b.width)/2-b.left,(u.y+v.y-b.height)/2-b.top)}
+   update()
  }
  el.onpointerup=e=>{
- delete down[e.pointerId]
- if(moved)return
- if(seed!=null&&!page.adding){
- let c=selectGroup[seed];if(!c)return
- if(c.g.length>1&&camera[2]<45&&c.g.some(a=>Math.hypot(a.p[1]-c.top.p[1],a.p[2]-c.top.p[2])*camera[2]>10)){
- camera=[c.top.p[1],c.top.p[2],camera[2]*1.75];update();return
+   if(!down[e.pointerId])return
+   lastUp=performance.now()
+   delete down[e.pointerId]
+   if(moved){lastTap=0;return}
+   const hit=seed||locate(e);seed=null
+   if(hit&&!page.adding){openTap(hit,e);return}
+   if(Date.now()-lastTap<325){
+     let b=el.getBoundingClientRect()
+     scaleMap(1.65,e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2);update();lastTap=0
+   }else lastTap=Date.now()
  }
- showPins(c.g,'当前位置');return
+ // Keyboard, accessibility services and WebViews that only deliver click.
+ el.onclick=e=>{
+   if(page.adding||!overlay.hidden||(e.detail&&performance.now()-lastUp<550))return
+   let hit=locate(e);if(hit)openLocation(hit)
  }
- if(Date.now()-lastTap<325){scaleMap(1.65,e.clientX-el.getBoundingClientRect().left-el.clientWidth/2,e.clientY-el.clientHeight/2);update()}lastTap=Date.now()
- }
- el.onpointercancel=e=>{delete down[e.pointerId];moved=true}
- el.onwheel=e=>{e.preventDefault();scaleMap(e.deltaY>0?.8:1.25,e.clientX-el.getBoundingClientRect().left-el.clientWidth/2,e.clientY-el.clientHeight/2);update()}
+ el.onpointercancel=e=>{delete down[e.pointerId];seed=null;moved=true;lastUp=performance.now()}
+ el.onwheel=e=>{e.preventDefault();let b=el.getBoundingClientRect();scaleMap(e.deltaY>0?.8:1.25,e.clientX-b.left-b.width/2,e.clientY-b.top-b.height/2);update()}
  paintMap=refresh;refresh()
+ if(page.pinReturn){let old=page.pinReturn;delete page.pinReturn;openLocation(old.hit,old)}
 }
+
+
+
 const sheetHeader=s=>'<div class="sheethead"><h2>'+txt(s)+'</h2>'+btn('close',icon('x'),'iconbtn','关闭')+'</div>'
 const mapRow=(x,desc,act,tail='')=>'<div class="maprow">'+btn(act,item(x)?img(x):typeChip(x.k,18),'mArt')+btn(act,'<span><b>'+txt(x.n)+'</b><small>'+txt(desc)+'</small></span>','mDesc')+tail+'</div>'
 let choices=[],hits=[]
-function mapChoice(list){
- return list.map((e,i)=>mapRow(e.x,(e.p[3]?'':'参考 · ')+(e.p[4]||labels[e.x.k]||'我的标记')+(e.ri!=null?' · 路线 '+(e.ri+1):''),e.mi==null?'m-open:'+i:'m-jump:'+i,btn('m-jump:'+i,icon('locate-fixed',17),'mapSide','地图定位')+(e.mi==null?btn('m-open:'+i,'详情','mapSide'):btn('m-remove:'+e.mi,'删除','mapSide')))).join('')
+function mapChoice(list,start=0){
+ return list.map((e,index)=>{let i=index+start;return mapRow(e.x,(e.p[3]?'':'参考 · ')+(e.p[4]||labels[e.x.k]||'我的标记')+(e.ri!=null?' · 路线 '+(e.ri+1):''),e.mi==null?'m-open:'+i:'m-jump:'+i,btn('m-jump:'+i,icon('locate-fixed',17),'mapSide','地图定位')+(e.mi==null?btn('m-open:'+i,'详情','mapSide'):btn('m-remove:'+e.mi,'删除','mapSide')))}).join('')
 }
+let locationState
+function openLocation(hit,prev){
+ const groups=new Map()
+ // One row per encyclopedia entry at this coordinate. All acquisition routes
+ // for that entry remain selectable in the row.
+ for(const e of hit.exact){
+   if(!groups.has(e.x.id))groups.set(e.x.id,[])
+   groups.get(e.x.id).push(e)
+ }
+ choices=hit.exact.concat(hit.adjacent)
+ let count=groups.size
+ let heading=count>1?'同一位置 · '+count+' 项':'位置详情'
+ let content='',indices=new Map(choices.map((e,i)=>[e,i]))
+ for(const set of groups.values()){
+   let e=set[0],i=indices.get(e),x=e.x,mine=e.mi!=null
+   let loc=e.p[4]||x.place,tag=[kName(x.k),e.p[3]?'':'参考位置',loc&&clean(loc)!==clean(x.n)?loc:x.reg].filter(Boolean).join(' · ')
+   let act=mine?'m-jump:':'m-open:'
+   let info=mine?'个人标记保存在本机，轻触可在地图上定位。':x.desc
+   let routes=set.filter(v=>v.ri!=null)
+   content+='<article class="placeCard">'+
+     btn(act+i,(item(x)||x.img?img(x):typeChip(x.k,21))+'<span><small>'+txt(tag)+'</small><strong>'+txt(x.n)+'</strong></span>'+icon('chevron-right',18),'placeTitle')+
+     btn(act+i,txt(info),'placeDesc')+
+     (routes.length?'<div class="locRoutes">'+routes.map(v=>btn('m-open:'+indices.get(v),icon('map-pin',14)+txt(mType[x.routes[v.ri][3]]||'获取')+' · 路线 '+(v.ri+1)+icon('chevron-right',14))).join('')+'</div>':'')+
+     '<div class="locActions">'+btn('m-jump:'+i,icon('locate-fixed',16)+'定位','locateOne')+
+     (mine?btn('m-remove:'+e.mi,icon('x',16)+'删除','locateOne'):btn('m-open:'+i,'查看详情'+icon('chevron-right',15),'readOne'))+'</div></article>'
+ }
+ let extra=hit.adjacent.length
+ let tail=extra?'<div class="aroundTitle">触点附近 · 另有 '+extra+' 条</div><div id="adjacent"></div>':''
+ modal(sheetHeader(heading)+'<div class="mscroll" id="placeList">'+content+tail+'</div>','pinSheet locationSheet')
+ locationState={hit,shown:0}
+ if(extra)appendNearby(prev?.shown||24)
+ if(prev)$('placeList').scrollTop=prev.scroll
+}
+function appendNearby(size){
+ let st=locationState,offset=st.hit.exact.length
+ let next=Math.min(st.shown+size,st.hit.adjacent.length)
+ $('moreNearby')?.remove()
+ $('adjacent').insertAdjacentHTML('beforeend',mapChoice(st.hit.adjacent.slice(st.shown,next),st.shown+offset)+(next<st.hit.adjacent.length?'<div id="moreNearby">'+btn('m-near','显示更多附近点位','outline nextMap')+'</div>':''))
+ st.shown=next
+}
+function viewFromMap(i){
+ let e=choices[i];if(!e)return
+ // Retain the exact record, scroll offset, camera and layer through detail navigation.
+ if($('placeList')&&locationState&&(locationState.hit.exact.length>1||locationState.hit.adjacent.length)){
+   page.pinReturn={...locationState,scroll:$('placeList').scrollTop,layer,camera:camera.slice(),highlight,filters}
+ }
+ return goDetail(e.x.id,e)
+}
+
 function showPins(list,n){
  choices=list
  modal(sheetHeader(n+' · '+list.length)+'<div class="mscroll" id="choice">'+mapChoice(list.slice(0,55))+(list.length>55?btn('m-more','显示更多','outline nextMap'):'')+'</div>','pinSheet')
@@ -217,7 +378,8 @@ function mapAction(a,v,b){
  if(a=='erase'){$('mq').value='';$('mq').oninput();$('mq').focus();return}
  if(a=='hits'){b.remove();return loadHits(+v)}
  if(a=='detail')return goDetail(v)
- if(a=='open'){let e=choices[v];return goDetail(e.x.id,e)}
+ if(a=='open')return viewFromMap(+v)
+ if(a=='near')return appendNearby(40)
  if(a=='jump'||a=='hit'){
  let e=a=='jump'?choices[v]:[...(byRecord[hits[v].id]||personal().filter(e=>e.x.id==hits[v].id))].sort((u,z)=>(z.p[0]==layer)-(u.p[0]==layer)||z.p[3]-u.p[3])[0]
  closeOverlay();focusMap(e.p,e.x.id);page.adding=false;render()

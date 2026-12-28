@@ -73,3 +73,42 @@ body.mapOn{padding-bottom:0;overflow:hidden}
 
 
 .offmap{display:flex;gap:9px}.offmap button{flex:1;color:#e5c891;gap:7px;font-size:14px;height:42px;background:#282922;border-radius:7px;border:1px solid #504c39}
+
+
+/* Full-scale map, tap targets and the item sheet */
+#pins canvas,#pinIcons{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#world #pinIcons button,#world #pinIcons button *{cursor:pointer}
+#world .spot{width:var(--dia);height:var(--dia);pointer-events:auto}
+#world .spot .mapglyph{width:var(--dia);height:var(--dia)}
+#world .spot b{top:-7px;right:-10px;min-width:16px;font-size:10px;line-height:15px;pointer-events:auto}
+#world .spot span{pointer-events:auto;top:calc(100% + 1px);font-size:11px}
+#world.adding #pins{opacity:.42}
+#world.adding .spot{opacity:1}
+#world.adding:before{width:36px;background:white}
+#world.adding:after{content:"";left:50%;top:50%;width:3px;height:36px;background:#fff;z-index:3;transform:translate(-50%,-50%)}
+#world.adding #pins:before{display:none}
+.locationSheet{padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:76vh}
+.locationSheet .sheethead{padding:0 0 10px;flex-shrink:0}
+.locationSheet h2{font-size:17px;color:#ebd3a2}
+#placeList{padding:0 1px 1px}
+.placeCard{border:1px solid #504933;border-radius:12px;padding:12px 13px;background:linear-gradient(118deg,#292b22,#1d211d 70%);margin-bottom:10px}
+.placeTitle,.placeDesc{width:100%;text-align:left;justify-content:flex-start}
+.placeTitle{gap:12px}
+.placeTitle>span:not(.art){flex:1;min-width:0}
+.placeTitle .art,.placeTitle .mapglyph{width:48px;height:48px;border-radius:10px}
+.placeTitle .art{background:radial-gradient(#494631,#191c18);border:1px solid #514b37}
+.placeTitle .art img[src^="tower/"]{object-fit:cover;border-radius:9px}
+.placeTitle strong{display:block;font:700 18px/1.45 var(--serif);letter-spacing:.4px}
+.placeTitle small{display:block;color:#d1b982;font-size:12px;margin-bottom:3px}
+.placeTitle>svg{color:var(--gold)}
+.placeDesc{font-size:14px;color:#d7d6c9;line-height:1.68;padding:9px 0 12px}
+.locActions,.locRoutes{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.locActions button,.locRoutes button{font-size:13px;min-height:38px;gap:5px;border-radius:7px}
+.locateOne,.locRoutes button{border:1px solid #635941;color:#e5c792;padding:0 12px}
+.locActions .readOne{background:#e1c084;color:#272014;flex:1;font-weight:600}
+.locRoutes{margin-bottom:11px;gap:6px}
+.locRoutes button{padding:0 8px;min-height:34px}
+.aroundTitle{color:var(--dim);font-size:13px;padding:9px 0;border-bottom:1px solid var(--line)}
+.locationSheet .mapSide{min-width:38px}
+@media(max-height:530px){.locationSheet{height:auto;max-height:94vh}}
+
