@@ -11,7 +11,7 @@ const clean=s=>(s||'').normalize('NFKC').toLowerCase().replace(/ü/g,'v').replac
 const txt=s=>escapeHTML(s).replace(/:/g,'：').replace(/,/g,'，').replace(/\(/g,'（').replace(/\)/g,'）')
 const pretty=x=>txt(x.n)
 const byN=(n,k)=>all.find(x=>clean(x.n)==clean(n)&&(!k||x.k==k))
-const glyphs={boss:'skull',dungeon:'castle',quest:'users-round',grace:'flame',ach:'trophy'}
+const glyphs={tower:'castle',boss:'skull',dungeon:'castle',quest:'users-round',grace:'flame',ach:'trophy'}
 const img=(x,cl='')=>'<span class="art '+cl+'">'+(x.ic||x.img?'<img draggable="false" alt="" src="'+(x.img||'items/'+x.ic+'.webp')+'">':icon(glyphs[x.k]||'book-open',32))+'</span>'
 const illustrative={weapon:'暗月大剑',armor:'拉塔恩红发头盔',talisman:'红琥珀链坠',ash:'战灰：狮子斩',sorcery:'辉石彗星',incantation:'黄金树立誓',spirit:'离群野狼的骨灰',tool:'红露滴圣杯瓶',material:'黄金种子',key:'石剑钥匙',craft:'蘑菇',ammo:'火箭',info:'绘画《归巢》'}
 const sample=Object.fromEntries(kinds.map(k=>[k,byN(illustrative[k]||'',k)||all.find(x=>x.k==k)]))
@@ -33,9 +33,9 @@ function back(){
 }
 window.atlasBack=back
 function gotoTab(t){stack=[];page={t};render()}
-const navs=[['home','book-open','图鉴'],['explore','compass','探索'],['favorite','bookmark','收藏'],['history','footprints','足迹']]
+const navs=[['home','book-open','图鉴'],['explore','compass','探索'],['atlas','map','地图'],['favorite','bookmark','收藏'],['history','footprints','足迹']]
 function nav(){
- let active=(stack[0]||page).t
+ let active=page.t=='atlas'?'atlas':(stack[0]||page).t
  tabs.hidden=['detail','about','search'].includes(page.t)
  tabs.innerHTML=navs.map(([t,i,n])=>btn('tab:'+t,icon(i,23)+'<span>'+n+'</span>',active===t?'selected':'')).join('')
  document.body.classList.toggle('full',tabs.hidden)
@@ -48,6 +48,7 @@ const more=(cmd,label)=>btn(cmd,label+icon('chevron-right',15),'more')
 function searchButton(){return '<div class="searchbar">'+btn('search',icon('search',21)+'<span>搜索物品、首领、地点…</span>','searchfake')+btn('filterhome',icon('sliders-horizontal',19),'adjust','筛选物品')+'</div>'}
 function saveIcon(x){return btn('fav:'+x.id,icon('bookmark',21),'iconbtn heart '+(fav.includes(x.id)?'gold':''),fav.includes(x.id)?'取消收藏':'收藏')}
 function subline(x){
+ if(x.k=='tower')return [x.sub,x.reg].join('  ·  ')
  let n=labels[x.k],a=x.sub&&x.sub!=n&&item(x)?x.sub:''
  return [n,a,x.d?'黄金树幽影':(x.guide&&x.place?.includes(' · ')?x.place.split(' · ').slice(-1)[0]:x.reg?.replace('与龙墓','').replace('与诺克隆恩',''))].filter(Boolean).join('  ·  ')
 }
@@ -61,7 +62,7 @@ function home(){
  return '<div class="hero"><div class="brand"><span class="latin">ELDEN RING</span><h1>交界地手记</h1><p>艾尔登法环 · '+all.filter(item).length+' 件物品</p></div>'+btn('about',icon('info',18),'heroInfo','关于图鉴')+'</div><div class="padded home">'+searchButton()+head('物品分类',more('allcats','全部分类'))+cats(homeKeys)+head('热门物品',toggle)+rows(featured[homeD])+'<div class="end">✧　交界地手记　✧</div></div>'
 }
 function explore(){
- let groups=[['boss','首领','战场与掉落'],['quest','人物支线','流程与分支'],['dungeon','地牢','首领与奖励'],['grace','赐福','位置与传送'],['ach','成就','解锁与遗漏提示']]
+ let groups=[['boss','首领','战场与掉落'],['quest','人物支线','流程与分支'],['tower','魔法师塔','解谜步骤与奖励'],['dungeon','地牢','首领与奖励'],['grace','赐福','位置与传送'],['ach','成就','解锁与遗漏提示']]
  let r=Object.entries(regions)
  return '<div class="padded">'+intro('EXPLORE','探索交界地')+searchButton()+head('探索手册')+'<section class="rows">'+groups.map(([k,n,d])=>btn('cat:'+k,icon(glyphs[k],25)+'<span><b>'+n+'</b><small>'+d+'</small></span><em>'+count(k)+'</em>'+icon('chevron-right',18),'topic')).join('')+'</section>'+head('按地区探索')+['交界地','幽影之地'].map((n,i)=>'<h4>'+n+'</h4><div class="regionlist">'+r.slice(i?16:0,i?undefined:16).map(([id,n])=>btn('region:'+id,txt(n)+icon('chevron-right',14))).join('')+'</div>').join('')+'</div>'
 }
@@ -78,7 +79,7 @@ function collection(){
 }
 for(let x of all){
  x.s=[clean(x.n),clean(x.tc),...x.py.split(' '),clean(x.en),...x.alt.split(' ').map(clean),clean(x.n.replace(/^战灰[:：]/,''))]
- x.loc=clean(x.reg+' '+x.place+' '+labels[x.k]+' '+x.sub)
+ x.loc=clean(x.reg+' '+x.place+' '+labels[x.k]+' '+x.sub+' '+x.routes.map(a=>a[0]).join(' '))
  x.extra=clean([x.desc,...x.stat.flat(),...x.steps].join(''))
 }
 function match(x,q){
@@ -95,7 +96,7 @@ function match(x,q){
  }}
  if(!score&&x.loc.includes(q))score=152
  if(!score&&q.length>=2&&x.extra.includes(q))score=45
- return score?score+(boost.get(x.id)||0)+(item(x)?5:0):0
+ return score?score+(x.k=='tower'&&(score>150||q=='魔法师塔')?40:0)+(boost.get(x.id)||0)+(item(x)?5:0):0
 }
 function results(){
  const q=clean(page.q),k=page.k,r=page.region
@@ -172,31 +173,28 @@ function bigMap(p){
  modal('<div class="sheethead"><h2>'+layerNames[p[0]]+'</h2>'+btn('close',icon('x'),'iconbtn','关闭')+'</div><div class="big terrain" id="big"></div><div class="mapctrl"><button id="plus" aria-label="放大">'+icon('plus')+'</button><button id="minus" aria-label="缩小">'+icon('minus')+'</button><button id="center" aria-label="定位">'+icon('locate-fixed')+'</button></div><div class="legend"><b>'+txt(pinLabel(p))+'</b><small>金色圆点为附近赐福 · 可拖动或双指缩放</small></div>','mapsheet')
  drawMap($('big'),p,true)
 }
-function selectedPin(x){return x.at[page.pin||0]}
+
 function detail(){
- const x=ix[page.id],kind=labels[x.k],active=done.includes(x.id),p=selectedPin(x),mark=({boss:'已击败',quest:'已完成',dungeon:'已通关',grace:'已点亮',ach:'已解锁'})[x.k]||'已获得'
- const section=x.routeNote||({boss:'挑战路线',quest:'支线流程',dungeon:'探索路线',grace:'前往赐福',ach:'解锁条件'})[x.k]||(x.n.startsWith('说明')?'查看方式':'获取步骤')
- const rel=x.rel.map(i=>ix[i]).filter(Boolean)
- return title(kind+'详情',saveIcon(x))+'<div class="padded details"><div class="detailtop">'+(x.ic||x.img||x.at.length?btn('picture',img(x,'poster'),'picture',item(x)?'查看物品图片':'查看位置'):img(x,'poster'))+'<div><small class="kind">'+txt(x.d?'黄金树幽影':'本体')+'　/　'+txt(x.sub)+'</small><h1>'+pretty(x)+'</h1><div class="en">'+escapeHTML(x.en)+'</div><div class="tags">'+x.tags.map(t=>'<span>'+txt(t)+'</span>').join('')+'</div></div></div>'+
+ const x=ix[page.id],kind=labels[x.k],active=done.includes(x.id),p=selectedPin(x),mark=({tower:'已解谜',boss:'已击败',quest:'已完成',dungeon:'已通关',grace:'已点亮',ach:'已解锁'})[x.k]||'已获得'
+ const section=x.multi?'获取方式':x.routeNote||({boss:'挑战路线',quest:'支线流程',dungeon:'探索路线',grace:'前往赐福',ach:'解锁条件'})[x.k]||(x.n.startsWith('说明')?'查看方式':'获取步骤')
+ const rel=x.rel.map(i=>ix[i]).filter(y=>y&&!linkedIds(x).includes(y.id))
+ return title(x.panel||x.defense?x.n:kind+'详情',saveIcon(x))+'<div class="padded details">'+(x.panel||x.defense?equipment(x):x.k=='tower'?towerHeader(x):'<div class="detailtop">'+(x.ic||x.img||x.at.length?btn('picture',img(x,'poster'),'picture',item(x)?'查看物品图片':'查看位置'):img(x,'poster'))+'<div><small class="kind">'+txt(x.d?'黄金树幽影':'本体')+'　/　'+txt(x.sub)+'</small><h1>'+pretty(x)+'</h1><div class="en">'+escapeHTML(x.en)+'</div><div class="tags">'+x.tags.map(t=>'<span>'+txt(t)+'</span>').join('')+'</div></div></div>'+
  '<p class="desc">'+txt(x.desc)+'</p>'+
- (x.stat.length?'<details class="stats"><summary>详细属性'+icon('chevron-right',16)+'</summary>'+x.stat.map(([k,v])=>'<div><span>'+txt(k)+'</span><b>'+txt(v)+'</b></div>').join('')+'</details>':'')+
+ (x.stat.length?'<details class="stats"><summary>详细属性'+icon('chevron-right',16)+'</summary>'+x.stat.map(([k,v])=>'<div><span>'+txt(k)+'</span><b>'+txt(v)+'</b></div>').join('')+'</details>':''))+
  (x.statsText?'<p class="drops">掉落　'+txt(x.statsText)+'</p>':'')+
- head(section,x.steps.length>1?'<span class="cnt" id="stepcnt">'+progress(x)+'</span>':'')+
- (x.place?'<div class="where">'+icon('map-pin',16)+txt(x.place)+'</div>':'')+
- '<div class="steps">'+x.steps.map((s,i)=>btn('step:'+i,'<i>'+(steps.includes(x.id+'/'+i)?icon('check',15):i+1)+'</i><span>'+txt(s)+'</span>',steps.includes(x.id+'/'+i)?'checked':'')).join('')+'</div>'+
- (p?head('位置地图','<span class="cnt">'+layerNames[p[0]]+'</span>')+mapView(p)+(x.at.length>1?chips(x.at.map((q,i)=>[i,(q[3]?'标记 ':'地标 ')+(i+1)]),'pin',page.pin||0):'')+'<p class="hint">'+(p[3]?'点位用于定位周边区域，洞窟与多层建筑请结合路线查找。':'此处标注附近地标，实际目标位置请结合步骤查找。')+'</p>':'')+
- (x.routes.length?'<details class="altloc"><summary>'+icon('map',18)+(x.k=='quest'?'支线地点':'获取地点列表')+'（'+x.routes.length+'）'+icon('chevron-right',16)+'</summary>'+x.routes.map(([r,s,p],i)=>'<div><span><b>'+txt(r)+'</b><small>'+txt(s)+'</small></span>'+(p?btn('route:'+i,icon('map-pin',19),'iconbtn','查看位置'):'')+'</div>').join('')+'</details>':'')+
+ guideView(x,p,section)+
  (rel.length?head('关联词条','<span class="cnt">'+rel.length+' 项</span>')+'<section class="rows">'+rel.map(y=>row(y,true)).join('')+'</section>':'')+
  '<a class="wiki" href="https://wiki.biligame.com/eldenring/'+(x.wiki?encodeURIComponent(x.wiki):'特殊:搜索?search='+encodeURIComponent(x.n))+'">查阅中文 BWIKI '+icon('external-link',15)+'</a></div>'+
  '<footer>'+btn('fav:'+x.id,icon('bookmark',19)+(fav.includes(x.id)?'已收藏':'收藏'),'outline heart '+(fav.includes(x.id)?'gold':''))+btn('done:'+x.id,icon(active?'circle-check':'check',20)+(active?mark:'标记为'+mark),active?'outline achieved':'primary')+'</footer>'
 }
-function progress(x){return x.steps.filter((s,i)=>steps.includes(x.id+'/'+i)).length+' / '+x.steps.length}
+
 function about(){
- let sources=[['中文收集目录与地点','culac2nith/elden-ring-archive'],['物品图标与分类','CyberGiant7/Elden-Ring-Automatic-Checklist'],['图标与装备参数','EthanShoeDev/elden-ring-compass'],['中英名称与效果','HigorFr/Elden-Ring-Unpacked-msg'],['获取条件与位置数据','thefifthmatt/SoulsRandomizers'],['地图与点位','aether-auto/er-guide'],['材料与配方','soulsmods/Paramdex'],['武器参数','EldenRingDatabase/erdb']]
- return title('关于图鉴')+'<div class="padded about">'+intro('ELDEN RING','交界地手记')+'<p>非官方玩家百科 · 1.0</p><p>本体与《黄金树幽影》共 '+all.filter(item).length+' 个物品条目。强化等级与重复物品合并，另含人物、首领、地牢、赐福和本体成就。</p>'+head('使用说明')+'<p>支持中英文、拼音、拼音首字母和部分玩家别称。步骤旁的圆圈可以单独勾选。底部标记会计入收藏页的收集进度，仅保存在这台设备上。</p><p>部分路线根据附近地标、事件和掉落数据整理，并非全部实机验证。参考距离为直线估算，地图不区分室内楼层。外部资料需联网并在浏览器中查看。内含剧情剧透。</p>'+head('资料来源')+sources.map(([n,r])=>'<a href="https://github.com/'+r+'">'+n+icon('external-link',15)+'<small>'+r+'</small></a>').join('')+'<p>ELDEN RING 与游戏内图标、地图等美术归 FromSoftware 和 Bandai Namco 等相应权利人所有。底图由 Fextralife 社区整理。本应用供个人学习查阅，未经授权请勿公开分发。</p><p>字体 Noto Serif SC · 图标 Lucide<br>资料与组件许可随包附带。</p></div>'
+ let sources=[['中文收集目录与地点','culac2nith/elden-ring-archive'],['物品图标与分类','CyberGiant7/Elden-Ring-Automatic-Checklist'],['图标与装备参数','EthanShoeDev/elden-ring-compass'],['中英名称与效果','HigorFr/Elden-Ring-Unpacked-msg'],['获取条件与位置数据','thefifthmatt/SoulsRandomizers'],['地图与点位','aether-auto/er-guide'],['材料与配方','soulsmods/Paramdex'],['装备参数','EldenRingDatabase/erdb'],['攻击力与能力加成','ThomasJClark/elden-ring-weapon-calculator']]
+ return title('关于图鉴')+'<div class="padded about">'+intro('ELDEN RING','交界地手记')+'<p>非官方玩家百科 · 2.0</p><p>本体与《黄金树幽影》共 '+all.filter(item).length+' 个物品条目。强化等级与重复物品合并，另含人物、首领、地牢、魔法师塔、赐福和本体成就。</p>'+head('使用说明')+'<p>支持中英文、拼音、拼音首字母和部分玩家别称。步骤旁的圆圈可以单独勾选。底部标记会计入收藏页的收集进度，仅保存在这台设备上。</p><p>部分路线根据附近地标、事件和掉落数据整理，并非全部实机验证。参考距离为直线估算，地图不区分室内楼层。外部资料需联网并在浏览器中查看。内含剧情剧透。</p>'+head('使用大地图')+'<p>双指缩放，双击放大。带数字的标记汇集了相邻点位，虚线圈表示参考位置。点选搜索结果可定位目标，点右侧列表可按距地图中心的远近切换。制作道具会标出配方来源，圆桌交易和系统解锁等没有固定坐标的物品可通过地图搜索打开攻略。</p>'+head('装备面板')+'<p>武器与盾牌展示未强化时的基础值，不计能力加成。法术强度取决于角色能力值。攻击与加成使用 1.17 参数，部分防御与抗性资料来自早期版本和社区整理，数值以当前游戏为准。</p>'+head('资料来源')+'<a href="https://eldenring.wiki.fextralife.com/">塔楼实景与装备资料 · Fextralife '+icon('external-link',15)+'</a><a href="https://eldenring.wiki.gg/wiki/Sites_of_Grace">赐福实景 · Eldenpedia '+icon('external-link',15)+'</a><a href="https://eldenring.wiki.gg/wiki/Cookbooks">制作配方 · Eldenpedia '+icon('external-link',15)+'</a>'+sources.map(([n,r])=>'<a href="https://github.com/'+r+'">'+n+icon('external-link',15)+'<small>'+r+'</small></a>').join('')+'<p>ELDEN RING 与游戏内图标、地图等美术归 FromSoftware 和 Bandai Namco 等相应权利人所有。底图由 Fextralife 社区整理。本应用供个人学习查阅，未经授权请勿公开分发。</p><p>字体 Noto Serif SC · 图标 Lucide<br>资料与组件许可随包附带。</p></div>'
 }
 function render(){
- nav();root.innerHTML=({home,explore,favorite:collection,history:collection,detail,allcats:catPage,search,list,about})[page.t]()
+ document.body.classList.toggle('mapOn',page.t==='atlas');nav();root.innerHTML=({home,explore,atlas,favorite:collection,history:collection,detail,allcats:catPage,search,list,about})[page.t]()
+ if(page.t==='atlas')attachMap();if(page.t==='detail')attachGuide()
  if($('map'))drawMap($('map'),selectedPin(ix[page.id]),false)
  if($('query')){
  let q=$('query');document.querySelector('[data-a=erase]').hidden=!q.value
@@ -212,6 +210,8 @@ function confirmClear(cmd,caption){modal('<h2>'+caption+'</h2><p class="hint">�
 document.addEventListener('click',e=>{
  let b=e.target.closest('[data-a]');if(!b)return
  let [a,v,w]=b.dataset.a.split(':')
+ if(a.startsWith('m-'))return mapAction(a.slice(2),v,b)
+ if(a.startsWith('g-'))return guideAction(a.slice(2),v,b)
  if(a=='back')return back()
  if(a=='tab')return gotoTab(v)
  if(a=='close')return closeOverlay()
@@ -241,7 +241,7 @@ document.addEventListener('click',e=>{
  if(a=='clearhistyes'||a=='clearqyes'){if(a=='clearhistyes'){seen=[];save('seen',seen)}else{hist=[];save('hist',hist)}closeOverlay();return redraw()}
  if(a=='load'){page.max=(page.max||32)+48;return redraw()}
  if(a=='edition'){homeD=+v;return redraw()}
- if(['ed','sub','part','pin'].includes(a)){page[a]=v;page.max=32;return redraw()}
+ if(['ed','sub','part','pin'].includes(a)){if(a=='pin')delete page.fromPin;page[a]=v;page.max=32;return redraw()}
  if(a=='fav'||a=='done'){
  let arr=a=='fav'?fav:done,pos=arr.indexOf(v)
  if(pos<0)arr.unshift(v);else arr.splice(pos,1)
@@ -251,7 +251,7 @@ document.addEventListener('click',e=>{
  }
  let x=ix[page.id]
  if(a=='step'){
- let k=x.id+'/'+v,j=steps.indexOf(k)
+ let k=stepKey(x,v),j=steps.indexOf(k)
  if(j<0)steps.push(k);else steps.splice(j,1)
  save('steps',steps);b.classList.toggle('checked',j<0);b.querySelector('i').innerHTML=j<0?icon('check',15):+v+1
  if($('stepcnt'))$('stepcnt').textContent=progress(x)
@@ -266,5 +266,3 @@ document.addEventListener('click',e=>{
 })
 window.onkeydown=e=>{if(e.key=='Escape')back()}
 window.addEventListener('resize',()=>{if($('map'))drawMap($('map'),selectedPin(ix[page.id]),false)})
-render()
-

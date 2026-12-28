@@ -1,0 +1,75 @@
+nav button:nth-child(3) svg{color:#ead19b;stroke-width:1.7;width:27px;height:27px;margin-top:-4px}
+nav button:nth-child(3).selected svg{filter:drop-shadow(0 0 6px #ebbc5f77)}
+body.mapOn{padding-bottom:0;overflow:hidden}
+.atlas{height:calc(100vh - 68px);position:relative;overflow:hidden;background:#161511;user-select:none}
+#world,#land,#pins,#land img,.atlasTop,.zoomGroup,.mapActions,.atlasState{position:absolute}
+#world,#land,#pins{inset:0}
+#world,#world *{touch-action:none;cursor:grab}
+#land img{left:0;top:0;pointer-events:none}
+#land{filter:brightness(.89) saturate(.94)}
+#world:after{content:'';pointer-events:none;inset:0;position:absolute;box-shadow:inset 0 32px 55px -20px #100f0d8a,inset 0 -44px 58px -18px #12110f88}
+.atlasTop,.zoomGroup,.mapActions,.atlasState{z-index:4;display:flex;align-items:center;gap:10px;left:14px;right:14px;pointer-events:none}
+.atlasTop{top:16px;justify-content:space-between}
+.atlas button,.addHint{pointer-events:auto;box-shadow:0 2px 7px #120e0a4a}
+.atlasTop button,.zoomGroup button,.mapActions button,.parch{background:#f2d8aa;color:#30281c;font-weight:600;gap:7px;height:41px;border-radius:7px;font-size:14px}
+.atlasTop .findMap{padding:0 14px;background:#171b18ed;color:#f6efde;border:1px solid #f5d69b70;font-weight:400}
+.atlasTop .layers{padding:0 11px}
+.layers svg{transform:rotate(90deg)}
+.zoomGroup{top:74px;left:auto;gap:1px;flex-direction:column;overflow:hidden;border-radius:7px;background:#bc9e70;box-shadow:0 2px 8px #110e0844}
+.zoomGroup button{width:38px;height:39px;border-radius:0;background:#ecd4aac9;box-shadow:none}
+.zoomGroup button:active,.parch:active{background:#ffebc8}
+.mapActions{bottom:16px}
+.mapActions button{flex:1;height:44px;font-size:15px}
+.atlasState{bottom:75px;justify-content:center}
+.resetMap,.addHint{padding:8px 13px;border-radius:20px;font-size:13px;background:#171912ed;color:#f2dfb4;gap:8px;max-width:95%}
+.spot{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;border-radius:50%;box-shadow:none!important}
+.mapglyph{width:25px;height:25px;border-radius:50%;color:#fffaee;display:inline-grid;place-items:center;flex-shrink:0}
+.spot i{border:1px solid #ffedc39c;box-shadow:0 1px 4px #0009,0 0 0 1px #100e0a86}
+.spot i svg{stroke-width:2}
+.spot.refPin i{border:1.5px dashed #fff6da}
+.spot.visited i{opacity:.65}
+.spot b{position:absolute;right:-7px;top:-4px;font:600 10px/16px system-ui;color:#ffedbf;background:#26251f;border-radius:20px;padding:0 4px;min-width:17px;border:1px solid #cfb888d1}
+.spot span{position:absolute;top:28px;white-space:nowrap;font-size:11px;font-weight:600;color:#fffaf1;text-shadow:-1px -1px 1px #14110d,1px 1px 1px #14110d,1px -1px 1px #14110d,-1px 1px 1px #14110d,0 1px 3px #14110d;pointer-events:none}
+.adding #pins{opacity:.34}
+.adding:before,.adding #pins:before{content:'';position:absolute;left:50%;top:50%;width:34px;height:3px;background:#fff3bf;box-shadow:0 0 2px 1px #322415;transform:translate(-50%,-50%);z-index:3}
+.adding:before{transform:translate(-50%,-50%) rotate(90deg)}
+.adding #pins{opacity:1}.adding .spot{opacity:.36}
+.mscroll,#fleft,#fright{min-height:0;overflow:auto;overscroll-behavior:contain}
+.mapSearch,.pinSheet,.atlasFilter{max-height:78vh}
+.mapSearch{height:72vh}
+.maprow{display:flex;align-items:center;padding:10px 0;gap:8px;border-bottom:1px solid var(--line)}
+.mDesc{flex:1;text-align:left;justify-content:flex-start;font-size:15px}
+.mDesc small{display:block;font-size:12px;margin-top:2px}
+.mapSide{color:var(--gold);font-size:14px;min-width:34px;min-height:40px}
+.mArt .art{width:42px;height:42px}.mArt .mapglyph{width:34px;height:34px}
+.nextMap{margin:18px auto;width:100%}
+.mInput{display:flex;align-items:center;gap:9px;padding:0 12px;background:#101310;border-radius:7px;color:#b4ae99;height:43px;flex-shrink:0;margin:10px 0;border:1px solid #414235}
+.mInput input{flex:1;min-width:0;font-size:15px;color:var(--ink);height:100%}
+.worldGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0 8px}
+.worldGrid button{position:relative;border-radius:9px;overflow:hidden;height:95px;border:1px solid var(--border)}
+.worldGrid button img{position:absolute;top:0;width:100%;height:100%;object-fit:cover;filter:brightness(.49)}
+.worldGrid span,.worldGrid svg{position:relative;font-family:var(--serif);font-size:16px;text-shadow:0 2px 5px black}
+.worldGrid .chosen{border:2px solid var(--gold);color:#ffe6a8;gap:6px}
+.atlasFilter{height:67vh;padding:7px 14px 14px;background:#1d201d}
+.quickFilter,.fapply{display:flex;align-items:center;gap:6px}
+.quickFilter button{color:#b2b4a9;font-size:12px;flex:1;padding:5px 1px;border:1px solid #45473c;border-radius:5px}
+.quickFilter .on{color:var(--gold);border-color:#a28757;background:#393324}
+.fbody{display:flex;flex:1;margin:14px -14px;min-height:0}
+#fleft{background:#151714;width:24%;padding-bottom:20px}
+#fleft button{height:44px;color:#c7b89d;font-size:13px;width:100%;justify-content:space-between;padding:0 9px;gap:2px}
+#fleft small{font-size:10px;opacity:.72}
+#fleft .fon{background:linear-gradient(90deg,#51453388,#1d201d);color:#f9d392;box-shadow:inset 3px 0 var(--gold)}
+#fright{flex:1;padding:0 12px 12px}
+.fkey button{color:var(--dim);font-size:13px;gap:5px;padding:9px 2px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fgrid button{gap:6px;justify-content:flex-start;padding:6px 4px;border-radius:4px;background:#181b18;color:#b1aea3;border:1px solid transparent;font-size:12px}
+.fgrid .mapglyph{width:21px;height:21px}.fgrid button:not(.marked) .mapglyph{filter:grayscale(.9);opacity:.7}
+.fgrid .marked,.fkey .marked{color:#f4d9a8}.fgrid .marked{background:#34352b;border-color:#6d6147}
+.fkey button:not(.marked) svg{display:none}
+.fapply button{padding:4px 10px;font-size:14px;min-height:40px}
+.fapply .parch{flex:1;font-size:15px}
+@media(max-width:360px){.atlasTop .findMap{padding:0 9px}.atlasTop button{font-size:12px}#fleft button{padding:0 5px;font-size:12px}.fgrid button{font-size:11px;gap:3px}}
+@media(max-height:540px){.atlasFilter,.mapSearch,.pinSheet{max-height:96vh;height:94vh}.zoomGroup button{height:32px}.zoomGroup{top:60px}.atlasTop{top:9px}.mapActions{bottom:7px}.mapActions button{height:38px}}
+
+
+.offmap{display:flex;gap:9px}.offmap button{flex:1;color:#e5c891;gap:7px;font-size:14px;height:42px;background:#282922;border-radius:7px;border:1px solid #504c39}

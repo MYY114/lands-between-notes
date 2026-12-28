@@ -56,6 +56,7 @@ public final class MainActivity extends Activity {
                             path.endsWith(".css") ? "text/css" :
                             path.endsWith(".js") ? "application/javascript" :
                             path.endsWith(".webp") ? "image/webp" :
+                            path.endsWith(".jpg") ? "image/jpeg" :
                             path.endsWith(".png") ? "image/png" :
                             path.endsWith(".woff2") ? "font/woff2" : "text/plain";
                     String charset = mime.startsWith("text/") || path.endsWith(".js") ? "UTF-8" : null;
@@ -69,7 +70,7 @@ public final class MainActivity extends Activity {
                 Uri uri = req.getUrl();
                 if (!req.isForMainFrame() || !"https".equals(uri.getScheme())) return true;
                 if (LOCAL.equals(uri.getHost())) return false;
-                if (req.hasGesture() && ("wiki.biligame.com".equals(uri.getHost()) || "github.com".equals(uri.getHost()))) {
+                if (req.hasGesture() && ("eldenring.wiki.gg".equals(uri.getHost()) || "wiki.biligame.com".equals(uri.getHost()) || "github.com".equals(uri.getHost()) || "eldenring.wiki.fextralife.com".equals(uri.getHost()))) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)); }
                     catch (android.content.ActivityNotFoundException e) {
                         Toast.makeText(MainActivity.this,"未找到可用浏览器",Toast.LENGTH_SHORT).show();

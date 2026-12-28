@@ -25,7 +25,7 @@ if(!(Test-Path -LiteralPath $key)){
  Assert-AtlasStep
 }
 $base=Join-Path $build 'base.apk'
-$target=Join-Path $outFull 'LandsBetween-1.0.apk'
+$target=Join-Path $outFull 'LandsBetween-2.0.apk'
 & "$Tools\aapt2.exe" compile --dir "$PSScriptRoot\res" -o "$build\res.zip"
 Assert-AtlasStep
 & "$Tools\aapt2.exe" link -o $base -I $android --manifest "$PSScriptRoot\AndroidManifest.xml" "$build\res.zip"
@@ -37,16 +37,17 @@ $classes=@(Get-ChildItem -LiteralPath "$build\cn\landsbetween\shouji" -Filter '*
 Assert-AtlasStep
 & "$Jdk\bin\jar.exe" uf $base -C $build classes.dex -C $PSScriptRoot assets
 Assert-AtlasStep
-& "$Tools\zipalign.exe" -f 4 $base "$build\aligned.apk"
+& "$Tools\zipalign.exe" -f 4 $base "$build\aligned.apk" | Out-Host
 Assert-AtlasStep
 & $java -jar "$Tools\lib\apksigner.jar" sign --ks $key --ks-key-alias atlas --ks-pass "file:$pwfile" --v4-signing-enabled false --out $target "$build\aligned.apk"
 Assert-AtlasStep
 & $java -jar "$Tools\lib\apksigner.jar" verify --verbose $target
 Assert-AtlasStep
-& "$Tools\zipalign.exe" -c 4 $target
+& "$Tools\zipalign.exe" -c 4 $target | Out-Host
 Assert-AtlasStep
 & "$Tools\aapt.exe" dump badging $target | Select-Object -First 11
 Write-Host $target
+
 
 
 
